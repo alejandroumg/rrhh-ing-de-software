@@ -1,0 +1,26 @@
+services:
+  mysql_rrhh:
+    image: mysql:8.0
+    container_name: mysql_rrhh
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: rrhh_db
+      MYSQL_USER: rrhh_user
+      MYSQL_PASSWORD: rrhh_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_rrhh_data:/var/lib/mysql
+
+  adminer_rrhh:
+    image: adminer
+    container_name: adminer_rrhh
+    restart: always
+    ports:
+      - "8081:8080"
+    depends_on:
+      - mysql_rrhh
+
+volumes:
+  mysql_rrhh_data:
