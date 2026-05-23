@@ -7,7 +7,9 @@ import Dashboard from './pages/Dashboard'
 import Colaboradores from './pages/Colaboradores'
 import AltaColaborador from './pages/AltaColaborador'
 import Nomina from './pages/Nomina'
+import HorasExtra from './pages/HorasExtra'
 import Prestaciones from './pages/Prestaciones'
+import Indemnizaciones from './pages/Indemnizaciones'
 import Indicadores from './pages/Indicadores'
 import Reportes from './pages/Reportes'
 import Admin from './pages/Admin'
@@ -32,7 +34,9 @@ function App() {
         <Route path="colaboradores/nuevo" element={<AltaColaborador />} />
         <Route path="colaboradores/:id/editar" element={<AltaColaborador />} />
         <Route path="nomina" element={<Nomina />} />
+        <Route path="horas-extra" element={<HorasExtra />} />
         <Route path="prestaciones" element={<Prestaciones />} />
+        <Route path="indemnizaciones" element={<Indemnizaciones />} />
         <Route path="indicadores" element={<Indicadores />} />
         <Route path="reportes" element={<Reportes />} />
         <Route path="admin" element={<Admin />} />

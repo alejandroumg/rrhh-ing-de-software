@@ -738,3 +738,9 @@ button:disabled {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+.btn-warning {
+  background: #FFF7E6;
+  border-color: #F8D28B;
+  color: #B7791F;
+}

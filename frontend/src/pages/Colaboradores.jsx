@@ -9,6 +9,7 @@ export default function Colaboradores() {
   const [loading, setLoading] = useState(true)
   const [busqueda, setBusqueda] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState('TODOS')
+  const [mensaje, setMensaje] = useState('')
 
   const cargarColaboradores = async () => {
     try {
@@ -57,6 +58,7 @@ export default function Colaboradores() {
         throw new Error(json.error || 'No se pudo dar de baja')
       }
 
+      setMensaje(json.data.message)
       cargarColaboradores()
     } catch (error) {
       alert(error.message)
@@ -78,7 +80,39 @@ export default function Colaboradores() {
         throw new Error(json.error || 'No se pudo activar')
       }
 
+      setMensaje(json.data.message)
       cargarColaboradores()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const generarIndemnizacion = async (colaborador) => {
+    const confirmar = window.confirm(
+      `¿Deseas generar indemnización para ${colaborador.nombres} ${colaborador.apellidos}?`
+    )
+
+    if (!confirmar) return
+
+    try {
+      const res = await fetch(`${API_URL}/indemnizaciones`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id_colaborador: colaborador.id_colaborador,
+          motivo: 'Baja laboral registrada'
+        })
+      })
+
+      const json = await res.json()
+
+      if (!json.ok) {
+        throw new Error(json.error || 'No se pudo generar la indemnización')
+      }
+
+      setMensaje(json.data.message)
     } catch (error) {
       alert(error.message)
     }
@@ -97,6 +131,8 @@ export default function Colaboradores() {
           Nuevo colaborador
         </button>
       </div>
+
+      {mensaje && <div className="alert-info">{mensaje}</div>}
 
       <div className="filters">
         <input
@@ -155,9 +191,15 @@ export default function Colaboradores() {
                           Dar baja
                         </button>
                       ) : (
-                        <button className="btn btn-success btn-small" onClick={() => activar(item.id_colaborador)}>
-                          Activar
-                        </button>
+                        <>
+                          <button className="btn btn-success btn-small" onClick={() => activar(item.id_colaborador)}>
+                            Activar
+                          </button>
+
+                          <button className="btn btn-small btn-warning" onClick={() => generarIndemnizacion(item)}>
+                            Indemnizar
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>

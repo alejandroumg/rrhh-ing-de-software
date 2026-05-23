@@ -12,6 +12,8 @@ const prestacionRoutes = require('./routes/prestacionRoutes');
 const reporteRoutes = require('./routes/reporteRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
 const auditoriaRoutes = require('./routes/auditoriaRoutes');
+const horaExtraRoutes = require('./routes/horaExtraRoutes');
+const indemnizacionRoutes = require('./routes/indemnizacionRoutes');
 
 const app = express();
 
@@ -51,5 +53,7 @@ app.use('/api/prestaciones', prestacionRoutes);
 app.use('/api/reportes', reporteRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/auditoria', auditoriaRoutes);
+app.use('/api/horas-extra', horaExtraRoutes);
+app.use('/api/indemnizaciones', indemnizacionRoutes);
 
 module.exports = app;
