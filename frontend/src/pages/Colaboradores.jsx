@@ -38,7 +38,6 @@ export default function Colaboradores() {
 
   const darBaja = async (id) => {
     const confirmar = window.confirm('¿Seguro que deseas dar de baja este colaborador?')
-
     if (!confirmar) return
 
     const motivo = window.prompt('Motivo de la baja:', 'Finalización de relación laboral')
@@ -46,9 +45,7 @@ export default function Colaboradores() {
     try {
       const res = await fetch(`${API_URL}/colaboradores/${id}/baja`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           motivo: motivo || 'Baja registrada desde el sistema'
         })
@@ -58,6 +55,27 @@ export default function Colaboradores() {
 
       if (!json.ok) {
         throw new Error(json.error || 'No se pudo dar de baja')
+      }
+
+      cargarColaboradores()
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  const activar = async (id) => {
+    const confirmar = window.confirm('¿Deseas activar este colaborador?')
+    if (!confirmar) return
+
+    try {
+      const res = await fetch(`${API_URL}/colaboradores/${id}/activar`, {
+        method: 'PATCH'
+      })
+
+      const json = await res.json()
+
+      if (!json.ok) {
+        throw new Error(json.error || 'No se pudo activar')
       }
 
       cargarColaboradores()
@@ -124,13 +142,24 @@ export default function Colaboradores() {
                     </span>
                   </td>
                   <td>
-                    {item.estado === 'ACTIVO' ? (
-                      <button className="btn btn-danger btn-small" onClick={() => darBaja(item.id_colaborador)}>
-                        Dar baja
+                    <div className="action-group">
+                      <button
+                        className="btn btn-small"
+                        onClick={() => navigate(`/colaboradores/${item.id_colaborador}/editar`)}
+                      >
+                        Editar
                       </button>
-                    ) : (
-                      <span className="muted-text">Sin acción</span>
-                    )}
+
+                      {item.estado === 'ACTIVO' ? (
+                        <button className="btn btn-danger btn-small" onClick={() => darBaja(item.id_colaborador)}>
+                          Dar baja
+                        </button>
+                      ) : (
+                        <button className="btn btn-success btn-small" onClick={() => activar(item.id_colaborador)}>
+                          Activar
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

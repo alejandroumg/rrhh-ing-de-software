@@ -732,3 +732,9 @@ button:disabled {
   cursor: pointer;
   font-weight: 600;
 }
+
+.action-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

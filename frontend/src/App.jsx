@@ -30,6 +30,7 @@ function App() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="colaboradores" element={<Colaboradores />} />
         <Route path="colaboradores/nuevo" element={<AltaColaborador />} />
+        <Route path="colaboradores/:id/editar" element={<AltaColaborador />} />
         <Route path="nomina" element={<Nomina />} />
         <Route path="prestaciones" element={<Prestaciones />} />
         <Route path="indicadores" element={<Indicadores />} />

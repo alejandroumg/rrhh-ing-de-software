@@ -17,6 +17,30 @@ const listarColaboradores = async (req, res) => {
   }
 };
 
+const obtenerColaborador = async (req, res) => {
+  try {
+    const colaborador = await colaboradorModel.obtenerColaboradorPorId(req.params.id);
+
+    if (!colaborador) {
+      return res.status(404).json({
+        ok: false,
+        message: 'Colaborador no encontrado'
+      });
+    }
+
+    res.json({
+      ok: true,
+      data: colaborador
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      message: 'Error al obtener colaborador',
+      error: error.message
+    });
+  }
+};
+
 const crearColaborador = async (req, res) => {
   try {
     const nuevoColaborador = await colaboradorModel.crearColaborador(req.body);
@@ -29,6 +53,23 @@ const crearColaborador = async (req, res) => {
     res.status(500).json({
       ok: false,
       message: 'Error al crear colaborador',
+      error: error.message
+    });
+  }
+};
+
+const actualizarColaborador = async (req, res) => {
+  try {
+    const resultado = await colaboradorModel.actualizarColaborador(req.params.id, req.body);
+
+    res.json({
+      ok: true,
+      data: resultado
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      message: 'Error al actualizar colaborador',
       error: error.message
     });
   }
@@ -54,8 +95,28 @@ const darBajaColaborador = async (req, res) => {
   }
 };
 
+const activarColaborador = async (req, res) => {
+  try {
+    const resultado = await colaboradorModel.activarColaborador(req.params.id);
+
+    res.json({
+      ok: true,
+      data: resultado
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      message: 'Error al activar colaborador',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   listarColaboradores,
+  obtenerColaborador,
   crearColaborador,
-  darBajaColaborador
+  actualizarColaborador,
+  darBajaColaborador,
+  activarColaborador
 };

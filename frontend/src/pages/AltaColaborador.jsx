@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -21,22 +21,63 @@ const initialForm = {
   bonificacion: 250
 }
 
+const formatDateInput = (value) => {
+  if (!value) return ''
+  return String(value).slice(0, 10)
+}
+
 export default function AltaColaborador() {
   const navigate = useNavigate()
+  const { id } = useParams()
+  const editando = Boolean(id)
+
   const [puestos, setPuestos] = useState([])
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const cargarPuestos = async () => {
-      const res = await fetch(`${API_URL}/puestos`)
-      const json = await res.json()
-      setPuestos(json.data)
+    const cargarDatos = async () => {
+      try {
+        const resPuestos = await fetch(`${API_URL}/puestos`)
+        const puestosJson = await resPuestos.json()
+        setPuestos(puestosJson.data)
+
+        if (editando) {
+          const resColaborador = await fetch(`${API_URL}/colaboradores/${id}`)
+          const colaboradorJson = await resColaborador.json()
+
+          if (!colaboradorJson.ok) {
+            throw new Error(colaboradorJson.message || 'No se pudo cargar el colaborador')
+          }
+
+          const data = colaboradorJson.data
+
+          setForm({
+            codigo_empleado: data.codigo_empleado || '',
+            nombres: data.nombres || '',
+            apellidos: data.apellidos || '',
+            dpi: data.dpi || '',
+            nit: data.nit || '',
+            telefono: data.telefono || '',
+            correo: data.correo || '',
+            direccion: data.direccion || '',
+            fecha_nacimiento: formatDateInput(data.fecha_nacimiento),
+            fecha_ingreso: formatDateInput(data.fecha_ingreso),
+            id_puesto: data.id_puesto || '',
+            tipo_contrato: data.tipo_contrato || 'INDEFINIDO',
+            tipo_nomina: data.tipo_nomina || 'MENSUAL',
+            salario_base: data.salario_base || '',
+            bonificacion: data.bonificacion || 250
+          })
+        }
+      } catch (err) {
+        setError(err.message)
+      }
     }
 
-    cargarPuestos()
-  }, [])
+    cargarDatos()
+  }, [editando, id])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -65,8 +106,14 @@ export default function AltaColaborador() {
     setError('')
 
     try {
-      const res = await fetch(`${API_URL}/colaboradores`, {
-        method: 'POST',
+      const url = editando
+        ? `${API_URL}/colaboradores/${id}`
+        : `${API_URL}/colaboradores`
+
+      const method = editando ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json'
         },
@@ -81,7 +128,7 @@ export default function AltaColaborador() {
       const json = await res.json()
 
       if (!json.ok) {
-        throw new Error(json.error || 'No se pudo crear el colaborador')
+        throw new Error(json.error || 'No se pudo guardar el colaborador')
       }
 
       navigate('/colaboradores')
@@ -95,7 +142,9 @@ export default function AltaColaborador() {
   return (
     <section>
       <div className="page-header">
-        <h1 className="page-title">Alta de colaborador</h1>
+        <h1 className="page-title">
+          {editando ? 'Editar colaborador' : 'Alta de colaborador'}
+        </h1>
 
         <button className="btn" onClick={() => navigate('/colaboradores')}>
           Volver
@@ -110,12 +159,12 @@ export default function AltaColaborador() {
 
           <div className="form-group">
             <label>Código empleado</label>
-            <input name="codigo_empleado" value={form.codigo_empleado} onChange={handleChange} placeholder="EMP-0007" required />
+            <input name="codigo_empleado" value={form.codigo_empleado} onChange={handleChange} required />
           </div>
 
           <div className="form-group">
             <label>DPI</label>
-            <input name="dpi" value={form.dpi} onChange={handleChange} placeholder="1234567890107" required />
+            <input name="dpi" value={form.dpi} onChange={handleChange} required />
           </div>
 
           <div className="form-group">
@@ -207,7 +256,7 @@ export default function AltaColaborador() {
           </button>
 
           <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Guardando...' : 'Guardar colaborador'}
+            {loading ? 'Guardando...' : editando ? 'Actualizar colaborador' : 'Guardar colaborador'}
           </button>
         </div>
       </form>

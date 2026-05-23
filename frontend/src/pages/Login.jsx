@@ -93,9 +93,6 @@ export default function Login() {
           {loading ? 'Ingresando...' : 'Iniciar sesión'}
         </button>
 
-        <small className="login-help">
-          Usuario demo: admin@rrhh.com / admin123
-        </small>
       </form>
     </main>
   )

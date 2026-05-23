@@ -1,6 +1,20 @@
 const pool = require('../config/db');
 
-const obtenerResumenNomina = async (tipoNomina = 'MENSUAL') => {
+const obtenerPeriodosNomina = async (tipoNomina = 'MENSUAL') => {
+  const [rows] = await pool.query(`
+    SELECT 
+      periodo,
+      MAX(fecha_inicio) AS fecha_inicio
+    FROM nominas
+    WHERE tipo_nomina = ?
+    GROUP BY periodo
+    ORDER BY fecha_inicio DESC
+  `, [tipoNomina]);
+
+  return rows;
+};
+
+const obtenerResumenNomina = async (tipoNomina = 'MENSUAL', periodo = '') => {
   const [[resumen]] = await pool.query(`
     SELECT
       IFNULL(SUM(nd.salario_base), 0) AS salarios_brutos,
@@ -10,7 +24,8 @@ const obtenerResumenNomina = async (tipoNomina = 'MENSUAL') => {
     FROM nomina_detalle nd
     INNER JOIN nominas n ON nd.id_nomina = n.id_nomina
     WHERE n.tipo_nomina = ?
-  `, [tipoNomina]);
+      AND (? = '' OR n.periodo = ?)
+  `, [tipoNomina, periodo, periodo]);
 
   return {
     ...resumen,
@@ -18,7 +33,7 @@ const obtenerResumenNomina = async (tipoNomina = 'MENSUAL') => {
   };
 };
 
-const obtenerDetalleNomina = async (tipoNomina = 'MENSUAL') => {
+const obtenerDetalleNomina = async (tipoNomina = 'MENSUAL', periodo = '') => {
   const [rows] = await pool.query(`
     SELECT
       nd.id_detalle,
@@ -40,8 +55,9 @@ const obtenerDetalleNomina = async (tipoNomina = 'MENSUAL') => {
     INNER JOIN puestos p ON ct.id_puesto = p.id_puesto
     INNER JOIN departamentos d ON p.id_departamento = d.id_departamento
     WHERE n.tipo_nomina = ?
+      AND (? = '' OR n.periodo = ?)
     ORDER BY nd.id_detalle ASC
-  `, [tipoNomina]);
+  `, [tipoNomina, periodo, periodo]);
 
   return rows;
 };
@@ -76,8 +92,61 @@ const procesarNomina = async (data) => {
   };
 };
 
+const pagarNomina = async (data) => {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [[existe]] = await connection.query(`
+      SELECT COUNT(*) AS total
+      FROM nominas
+      WHERE tipo_nomina = ?
+        AND periodo = ?
+    `, [data.tipo_nomina, data.periodo]);
+
+    if (existe.total === 0) {
+      await connection.rollback();
+
+      return {
+        pagada: false,
+        message: 'No existe una nómina para ese período'
+      };
+    }
+
+    await connection.query(`
+      UPDATE nominas
+      SET estado = 'PAGADA'
+      WHERE tipo_nomina = ?
+        AND periodo = ?
+    `, [data.tipo_nomina, data.periodo]);
+
+    await connection.query(`
+      UPDATE nomina_detalle nd
+      INNER JOIN nominas n ON nd.id_nomina = n.id_nomina
+      SET nd.estado = 'PAGADO'
+      WHERE n.tipo_nomina = ?
+        AND n.periodo = ?
+    `, [data.tipo_nomina, data.periodo]);
+
+    await connection.commit();
+
+    return {
+      pagada: true,
+      message: 'Nómina marcada como pagada correctamente'
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
 module.exports = {
+  obtenerPeriodosNomina,
   obtenerResumenNomina,
   obtenerDetalleNomina,
-  procesarNomina
+  procesarNomina,
+  pagarNomina
 };

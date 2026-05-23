@@ -18,6 +18,36 @@ const obtenerColaboradores = async () => {
   return rows;
 };
 
+const obtenerColaboradorPorId = async (idColaborador) => {
+  const [rows] = await pool.query(`
+    SELECT 
+      c.id_colaborador,
+      c.codigo_empleado,
+      c.nombres,
+      c.apellidos,
+      c.dpi,
+      c.nit,
+      c.telefono,
+      c.correo,
+      c.direccion,
+      c.fecha_nacimiento,
+      c.fecha_ingreso,
+      c.estado,
+      ct.id_puesto,
+      ct.tipo_contrato,
+      ct.tipo_nomina,
+      ct.salario_base,
+      ct.bonificacion
+    FROM colaboradores c
+    LEFT JOIN contratos ct ON c.id_colaborador = ct.id_colaborador
+    WHERE c.id_colaborador = ?
+    ORDER BY ct.id_contrato DESC
+    LIMIT 1
+  `, [idColaborador]);
+
+  return rows[0];
+};
+
 const crearColaborador = async (data) => {
   const connection = await pool.getConnection();
 
@@ -71,6 +101,74 @@ const crearColaborador = async (data) => {
   }
 };
 
+const actualizarColaborador = async (idColaborador, data) => {
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    await connection.query(`
+      UPDATE colaboradores
+      SET
+        codigo_empleado = ?,
+        nombres = ?,
+        apellidos = ?,
+        dpi = ?,
+        nit = ?,
+        telefono = ?,
+        correo = ?,
+        direccion = ?,
+        fecha_nacimiento = ?,
+        fecha_ingreso = ?
+      WHERE id_colaborador = ?
+    `, [
+      data.codigo_empleado,
+      data.nombres,
+      data.apellidos,
+      data.dpi,
+      data.nit,
+      data.telefono,
+      data.correo,
+      data.direccion,
+      data.fecha_nacimiento,
+      data.fecha_ingreso,
+      idColaborador
+    ]);
+
+    await connection.query(`
+      UPDATE contratos
+      SET
+        id_puesto = ?,
+        tipo_contrato = ?,
+        tipo_nomina = ?,
+        salario_base = ?,
+        bonificacion = ?
+      WHERE id_colaborador = ?
+      ORDER BY id_contrato DESC
+      LIMIT 1
+    `, [
+      data.id_puesto,
+      data.tipo_contrato,
+      data.tipo_nomina,
+      data.salario_base,
+      data.bonificacion,
+      idColaborador
+    ]);
+
+    await connection.commit();
+
+    return {
+      id_colaborador: idColaborador,
+      message: 'Colaborador actualizado correctamente'
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
 const darBajaColaborador = async (idColaborador, motivo) => {
   const connection = await pool.getConnection();
 
@@ -109,8 +207,24 @@ const darBajaColaborador = async (idColaborador, motivo) => {
   }
 };
 
+const activarColaborador = async (idColaborador) => {
+  await pool.query(`
+    UPDATE colaboradores
+    SET estado = 'ACTIVO'
+    WHERE id_colaborador = ?
+  `, [idColaborador]);
+
+  return {
+    id_colaborador: idColaborador,
+    message: 'Colaborador activado correctamente'
+  };
+};
+
 module.exports = {
   obtenerColaboradores,
+  obtenerColaboradorPorId,
   crearColaborador,
-  darBajaColaborador
+  actualizarColaborador,
+  darBajaColaborador,
+  activarColaborador
 };

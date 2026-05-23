@@ -1,9 +1,29 @@
 const nominaModel = require('../models/nominaModel');
 
+const periodosNomina = async (req, res) => {
+  try {
+    const tipoNomina = req.query.tipo || 'MENSUAL';
+    const periodos = await nominaModel.obtenerPeriodosNomina(tipoNomina);
+
+    res.json({
+      ok: true,
+      data: periodos
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      message: 'Error al obtener períodos de nómina',
+      error: error.message
+    });
+  }
+};
+
 const resumenNomina = async (req, res) => {
   try {
     const tipoNomina = req.query.tipo || 'MENSUAL';
-    const resumen = await nominaModel.obtenerResumenNomina(tipoNomina);
+    const periodo = req.query.periodo || '';
+
+    const resumen = await nominaModel.obtenerResumenNomina(tipoNomina, periodo);
 
     res.json({
       ok: true,
@@ -21,7 +41,9 @@ const resumenNomina = async (req, res) => {
 const detalleNomina = async (req, res) => {
   try {
     const tipoNomina = req.query.tipo || 'MENSUAL';
-    const detalle = await nominaModel.obtenerDetalleNomina(tipoNomina);
+    const periodo = req.query.periodo || '';
+
+    const detalle = await nominaModel.obtenerDetalleNomina(tipoNomina, periodo);
 
     res.json({
       ok: true,
@@ -53,8 +75,27 @@ const procesarNomina = async (req, res) => {
   }
 };
 
+const pagarNomina = async (req, res) => {
+  try {
+    const resultado = await nominaModel.pagarNomina(req.body);
+
+    res.json({
+      ok: true,
+      data: resultado
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      message: 'Error al pagar nómina',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
+  periodosNomina,
   resumenNomina,
   detalleNomina,
-  procesarNomina
+  procesarNomina,
+  pagarNomina
 };

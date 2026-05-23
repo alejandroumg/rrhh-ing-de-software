@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import ExcelJS from 'exceljs'
+import { saveAs } from 'file-saver'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -28,37 +30,85 @@ export default function Reportes() {
       maximumFractionDigits: 2
     })}`
 
-  const exportarReporte = () => {
+  const exportarReporte = async () => {
     if (!reporte) return
 
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('Reporte RRHH')
+
+    sheet.mergeCells('A1:C1')
+    sheet.getCell('A1').value = 'Reporte general - RRHH Pro'
+    sheet.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } }
+    sheet.getCell('A1').fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF185FA5' }
+    }
+    sheet.getCell('A1').alignment = { horizontal: 'center' }
+
+    sheet.addRow([])
+    sheet.addRow(['Fecha de exportación', new Date().toLocaleString('es-GT')])
+    sheet.addRow([])
+
+    const header = sheet.addRow(['Sección', 'Indicador', 'Valor'])
+    header.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF1D4ED8' }
+      }
+      cell.alignment = { horizontal: 'center' }
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      }
+    })
+
     const filas = [
-      ['Reporte general RRHH Pro'],
-      ['Fecha de exportación', new Date().toLocaleString('es-GT')],
-      [],
-      ['Sección', 'Indicador', 'Valor'],
       ['Colaboradores', 'Total colaboradores', reporte.colaboradores.total_colaboradores],
       ['Colaboradores', 'Activos', reporte.colaboradores.activos],
       ['Colaboradores', 'Inactivos', reporte.colaboradores.inactivos],
-      ['Nómina', 'Salarios brutos', reporte.nomina.salarios_brutos],
-      ['Nómina', 'IGSS laboral', reporte.nomina.igss_laboral],
-      ['Nómina', 'ISR total', reporte.nomina.isr_total],
-      ['Nómina', 'Neto a pagar', reporte.nomina.neto_pagar],
+      ['Nómina', 'Salarios brutos', moneda(reporte.nomina.salarios_brutos)],
+      ['Nómina', 'IGSS laboral', moneda(reporte.nomina.igss_laboral)],
+      ['Nómina', 'ISR total', moneda(reporte.nomina.isr_total)],
+      ['Nómina', 'Neto a pagar', moneda(reporte.nomina.neto_pagar)],
       ['Nómina', 'Pagos realizados', reporte.nomina.pagos_realizados],
       ['Nómina', 'Pagos pendientes', reporte.nomina.pagos_pendientes],
       ['Prestaciones', 'Total prestaciones', reporte.prestaciones.total_prestaciones],
       ['Prestaciones', 'Prestaciones activas', reporte.prestaciones.prestaciones_activas]
     ]
 
-    const csv = filas.map((fila) => fila.join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
+    filas.forEach((fila) => {
+      const row = sheet.addRow(fila)
+      row.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        }
+        cell.alignment = { vertical: 'middle', wrapText: true }
+      })
+    })
 
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'reporte_rrhh_pro.csv'
-    link.click()
+    sheet.columns.forEach((column) => {
+      let maxLength = 12
+      column.eachCell({ includeEmpty: true }, (cell) => {
+        const value = cell.value ? cell.value.toString() : ''
+        maxLength = Math.max(maxLength, value.length + 2)
+      })
+      column.width = maxLength
+    })
 
-    URL.revokeObjectURL(url)
+    const buffer = await workbook.xlsx.writeBuffer()
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    })
+
+    saveAs(blob, 'reporte_rrhh_pro.xlsx')
   }
 
   if (loading) {
